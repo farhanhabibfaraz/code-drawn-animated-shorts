@@ -1,0 +1,92 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'AnekBn';src:url(../engine/fonts/anek-bangla-bengali-800-normal.woff2) format('woff2');font-weight:800}
+@font-face{font-family:'AnekBn';src:url(../engine/fonts/anek-bangla-bengali-600-normal.woff2) format('woff2');font-weight:600}
+@font-face{font-family:'AnekLat';src:url(../engine/fonts/anek-bangla-latin-800-normal.woff2) format('woff2');font-weight:800}
+@font-face{font-family:'AnekLat';src:url(../engine/fonts/anek-bangla-latin-600-normal.woff2) format('woff2');font-weight:600}
+html,body{margin:0;background:#F4EBDD}
+canvas{display:block;width:1280px;height:640px}
+</style></head>
+<body><canvas id="c" width="2560" height="1280"></canvas>
+<script src="../engine/lib.js"></script>
+<script>
+// Banner for the GitHub repo, drawn with the same engine as the shorts.
+X = document.getElementById('c').getContext('2d');
+function draw() {
+  const BW = 1280, BH = 640; BOIL = 3;
+  X.setTransform(2, 0, 0, 2, 0, 0);
+  // paper background + halftone
+  X.fillStyle = P.paper; X.fillRect(0, 0, BW, BH);
+  X.save(); X.globalAlpha = .07; X.fillStyle = P.brown; for (let y = 0; y < BH; y += 22) for (let x = (y / 22 % 2) * 11; x < BW; x += 22) { X.beginPath(); X.arc(x, y, 2.4, 0, TAU); X.fill(); } X.restore();
+  // right sunburst disc
+  X.save(); X.beginPath(); X.arc(990, 330, 360, 0, TAU); X.clip();
+  X.fillStyle = P.mustard; X.fillRect(600, 0, 700, BH); X.translate(990, 330); X.fillStyle = '#F7C65E';
+  for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; X.beginPath(); X.moveTo(0, 0); X.arc(0, 0, 800, a, a + TAU / 52); X.closePath(); X.fill(); }
+  X.restore();
+  X.beginPath(); X.arc(990, 330, 360, 0, TAU); X.lineWidth = 6; X.strokeStyle = P.ink; X.stroke();
+  // floor band
+  X.fillStyle = P.tomato; X.fillRect(600, 560, 700, 80); line(600, 560, 1290, 560, 6);
+
+  // ---- phone with a mini scene ----
+  withT(990, 300, 1, .05, () => {
+    rr(-128 + 10, -230 + 12, 256, 460, 34); X.fillStyle = P.ink; X.fill();
+    rr(-128, -230, 256, 460, 34); fs(P.ink, 0);
+    X.save(); rr(-114, -212, 228, 424, 22); X.clip();
+    X.fillStyle = '#F0D9B5'; X.fillRect(-120, -220, 240, 440);
+    // mini awning shop
+    for (let i = 0; i < 6; i++) { X.beginPath(); X.moveTo(-114 + i * 40, -170); X.lineTo(-74 + i * 40, -170); X.lineTo(-74 + i * 40, -140); X.arc(-94 + i * 40, -140, 20, 0, Math.PI); X.closePath(); fs(i % 2 ? P.white : P.tomato, 3); }
+    rr(-70, -205, 140, 30, 8); fs(P.mustard, 3); txt('মুদির দোকান', 0, -190, 17, P.ink);
+    rr(-114, 40, 228, 14, 4); fs(P.brown, 3); X.fillStyle = P.brown2; X.fillRect(-110, 54, 220, 60);
+    person(Object.assign({ x: -40, y: 140, s: .3, mood: 'happy', shirt: P.mustard, skin: P.skin1, seed: 11, armR: 120, elbowR: 20 }));
+    person(Object.assign({ x: 50, y: 140, s: .3, mood: 'happy', shirt: P.teal, skin: P.skin2, hairStyle: 'puff', seed: 23, flip: true }));
+    heart(5, -40, .35);
+    // caption
+    X.fillStyle = 'rgba(20,22,35,.5)'; X.fillRect(-120, 150, 240, 70);
+    txt('খেয়াল করেছেন?', 0, 186, 26, P.cream, { stroke: 7 });
+    X.restore();
+    rr(-40, -224, 80, 10, 5); fs('#333', 0);
+    // play button
+    circ(0, -60, 34); X.save(); X.globalAlpha = .9; fs(P.white, 5); X.restore(); poly([[-10, -78], [-10, -42], [18, -60]]); fs(P.tomato, 3);
+  });
+  // ratio tag
+  withT(1135, 110, 1, .12, () => label('9:16', 0, 0, 30, P.white));
+
+  // characters around the phone
+  person({ x: 790, y: 600, s: .5, mood: 'happy', shirt: P.mustard, skin: P.skin1, hair: P.ink, pants: '#34406A', seed: 11, armR: 130, elbowR: -30, armL: 10 });
+  person({ x: 1195, y: 600, s: .5, mood: 'talk', flip: true, shirt: P.sky, skin: P.skin3, hair: '#3A2A20', pants: P.ink, seed: 61, glasses: P.white, tie: P.tomato, armR: 120, elbowR: 40 });
+  withT(1190, 300, 1, 0, () => { bubble(0, 0, 130, 70, -30, 50, P.white); txt('অ্যাকশন!', 0, 3, 24, P.ink); });
+  sparkle(800, 120, 22, P.white, .3); sparkle(1210, 470, 16, P.white, 1); sparkle(735, 300, 14, P.tomato, .5);
+  // ---- left: title block ----
+  withT(166, 108, 1, -.03, () => label('OPEN-SOURCE TOOLKIT', 0, 0, 20, P.teal));
+  X.textAlign = 'left';
+  font(84, 800); X.textBaseline = 'alphabetic';
+  const T1 = 'Bangla Animated', T2 = 'Shorts Kit';
+  X.lineJoin = 'round'; X.lineWidth = 0;
+  X.fillStyle = P.ink; X.fillText(T1, 60, 228);
+  X.fillStyle = P.tomato; X.fillText(T2, 60, 316);
+  // underline squiggle
+  X.beginPath(); for (let k = 0; k <= 40; k++) { const xx = 62 + k / 40 * 410; X.lineTo(xx, 338 + Math.sin(k * 1.3) * 5); } X.lineWidth = 9; X.strokeStyle = P.mustard; X.lineCap = 'round'; X.stroke();
+  // bangla subtitle
+  font(30, 800); X.fillStyle = P.ink; X.fillText('ভয়েসওভার থেকে ২ডি অ্যানিমেটেড শর্ট ,', 60, 400);
+  X.fillStyle = P.teal; X.fillText('পুরোটাই কোডে লেখা।', 60, 442);
+  // pipeline chips
+  const chips = [['Whisper', P.white], ['Auto-cut VO', P.white], ['Canvas 2D', P.white], ['Playwright', P.white], ['ffmpeg', P.white]];
+  let cx = 60; font(18, 800);
+  chips.forEach(([c, bg], i) => {
+    const w = X.measureText(c).width + 24;
+    rr(cx + 4, 492 + 5, w, 40, 20); X.fillStyle = P.ink; X.fill(); rr(cx, 492, w, 40, 20); fs(bg, 3.5);
+    X.fillStyle = P.ink; X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillText(c, cx + 12, 513);
+    cx += w + 6;
+    if (i < chips.length - 1) { X.fillStyle = P.tomato; X.fillText('→', cx - 2, 513); cx += 16; }
+  });
+  X.textBaseline = 'alphabetic'; font(18, 600); X.fillStyle = '#6B6258'; X.textAlign = 'left';
+  X.fillText('Script + voice in  →  captioned, scored, 1080×1920 animated short out', 60, 588);
+
+  // paper grain
+  const g = document.createElement('canvas'); g.width = 640; g.height = 320; const gc = g.getContext('2d'), id = gc.createImageData(640, 320);
+  for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+  gc.putImageData(id, 0, 0); X.save(); X.globalCompositeOperation = 'overlay'; X.globalAlpha = .1; X.drawImage(g, 0, 0, BW, BH); X.restore();
+}
+window.READY = Promise.all([document.fonts.load('800 40px AnekBn', 'অ'), document.fonts.load('800 40px AnekLat', 'A'), document.fonts.load('600 40px AnekLat', 'A')]).then(() => document.fonts.ready).then(draw);
+</script></body></html>

@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+episodes/*/out/
+episodes/*/build/*
+!episodes/*/build/chunks.json
+episodes/*/vo_raw.wav
+*.mp4

@@ -1,0 +1,119 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'AnekBn';src:url(fonts/anek-bangla-bengali-800-normal.woff2) format('woff2');font-weight:800}
+@font-face{font-family:'AnekBn';src:url(fonts/anek-bangla-bengali-600-normal.woff2) format('woff2');font-weight:600}
+@font-face{font-family:'AnekLat';src:url(fonts/anek-bangla-latin-800-normal.woff2) format('woff2');font-weight:800}
+@font-face{font-family:'AnekLat';src:url(fonts/anek-bangla-latin-600-normal.woff2) format('woff2');font-weight:600}
+html,body{margin:0;background:#000;overflow:hidden}
+canvas{display:block;width:1080px;height:1920px}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="timeline.js"></script>
+<script src="lib.js"></script>
+<script src="scenes.js"></script>
+<script>
+X = document.getElementById('c').getContext('2d');
+// world time spans
+const SC = TL.scenes;
+WORLDS.forEach(w => { const s = SC.filter(x => w.names.includes(x.name)); w.t0 = s[0].t0; w.t1 = s[s.length - 1].t1; });
+const TR = 0.5; // iris transition duration
+
+// grain texture
+const grain = document.createElement('canvas'); grain.width = 540; grain.height = 960;
+{ const g = grain.getContext('2d'), id = g.createImageData(540, 960); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } g.putImageData(id, 0, 0); }
+
+function drawWorld(w, t) { X.save(); w.fn(t); X.restore(); }
+
+function irisClip(t, tc, cx = 540, cy = 860) {
+  const p = E.inout(prog(t, tc - TR * .5, tc + TR * .5));
+  return 30 + p * 1500;
+}
+
+// ---------- captions ----------
+function parseWords(page) {
+  const out = []; let hl = false;
+  page.split(/(\*)/).forEach(seg => { if (seg === '*') { hl = !hl; return; } seg.split(/\s+/).filter(Boolean).forEach(w => out.push({ w, hl })); });
+  return out;
+}
+const CAPLAYOUT = CAPS.map(c => {
+  const pages = c.text.split('|').map(s => s.trim());
+  const lens = pages.map(p => p.replace(/\*/g, '').length), tot = lens.reduce((a, b) => a + b, 0);
+  let acc = 0; const span = Math.max(.3, c.s1 - c.s0);
+  return pages.map((p, i) => { const st = c.s0 + acc / tot * span; acc += lens[i]; return { words: parseWords(p), st, en: c.s0 + acc / tot * span }; });
+});
+function drawCaptions(t) {
+  let ci = -1;
+  for (let i = 0; i < CAPS.length; i++) if (t >= CAPS[i].s0 - .08) ci = i;
+  if (ci < 0) return;
+  const c = CAPS[ci], next = CAPS[ci + 1]; if (c.noCap) return;
+  const hideAt = next ? Math.min(next.s0 - .08, c.t1 + .9) : c.t1 + .3;
+  if (t > hideAt + .15) return;
+  const fade = 1 - prog(t, hideAt, hideAt + .15);
+  const pages = CAPLAYOUT[ci]; let pi = 0; pages.forEach((p, i) => { if (t >= p.st - .05) pi = i; });
+  const pg = pages[pi];
+  const size = 70, maxW = 940, lh = 98;
+  font(size, 800);
+  const sp = X.measureText(' ').width;
+  // wrap
+  const lines = [[]]; let lw = 0;
+  pg.words.forEach(w => { w.m = X.measureText(w.w).width; if (lw + w.m > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(w); lw += w.m + sp; });
+  const totalChars = pg.words.reduce((a, w) => a + w.w.length, 0);
+  let ch = 0; const y0 = 1600 - (lines.length - 1) * lh / 2;
+  X.save(); X.globalAlpha = fade;
+  // soft band for legibility
+  const bandH = lines.length * lh + 70;
+  const gr = X.createLinearGradient(0, y0 - lh / 2 - 60, 0, y0 - lh / 2 - 60 + bandH + 60);
+  gr.addColorStop(0, 'rgba(20,22,35,0)'); gr.addColorStop(.3, 'rgba(20,22,35,.35)'); gr.addColorStop(.7, 'rgba(20,22,35,.35)'); gr.addColorStop(1, 'rgba(20,22,35,0)');
+  X.fillStyle = gr; X.fillRect(0, y0 - lh / 2 - 60, W, bandH + 60);
+  lines.forEach((ln, li) => {
+    const wsum = ln.reduce((a, w) => a + w.m, 0) + sp * (ln.length - 1);
+    let x = 540 - wsum / 2; const y = y0 + li * lh;
+    ln.forEach((w, wi) => {
+      const wt = pg.st + (ch / totalChars) * (pg.en - pg.st) * .92; ch += w.w.length;
+      const a = prog(t, wt - .07, wt + .1), s = .6 + .4 * E.back(prog(t, wt - .07, wt + .16));
+      if (a > 0) {
+        const cx = x + w.m / 2;
+        withT(cx, y, s, w.hl ? Math.sin(t * 4 + wi) * .025 : 0, () => {
+          X.globalAlpha = a * fade;
+          if (w.hl) { X.beginPath(); for (let k = 0; k <= 20; k++) { const xx = -w.m / 2 + k / 20 * w.m; X.lineTo(xx, 44 + Math.sin(k * 1.4 + BOIL) * 5); } X.lineWidth = 16; X.strokeStyle = P.ink; X.lineCap = 'round'; X.stroke(); X.lineWidth = 8; X.strokeStyle = P.tomato; X.stroke(); }
+          txt(w.w, 0, 0, size, w.hl ? P.mustard : P.cream, { stroke: 16 });
+        });
+      }
+      x += w.m + sp;
+    });
+  });
+  X.restore();
+}
+
+function renderFrame(t) {
+  BOIL = Math.floor(t * 12);
+  X.setTransform(1, 0, 0, 1, 0, 0);
+  X.globalAlpha = 1; X.globalCompositeOperation = 'source-over';
+  let wi = 0; WORLDS.forEach((w, i) => { if (t >= w.t0) wi = i; });
+  const w = WORLDS[wi], prev = WORLDS[wi - 1];
+  const tc = w.t0;
+  if (prev && t < tc + TR * .5) {
+    // old world stays until the iris has opened enough
+    drawWorld(prev, t);
+    const r = irisClip(t, tc);
+    X.save(); X.beginPath(); X.arc(540, 860, r, 0, TAU); X.clip(); drawWorld(w, t); X.restore();
+    circ(540, 860, r); fs(null, 22); circ(540, 860, r + 14); fs(null, 8, P.mustard);
+  } else if (WORLDS[wi + 1] && t > WORLDS[wi + 1].t0 - TR * .5) {
+    const nw = WORLDS[wi + 1];
+    drawWorld(w, t);
+    const r = irisClip(t, nw.t0);
+    X.save(); X.beginPath(); X.arc(540, 860, r, 0, TAU); X.clip(); drawWorld(nw, t); X.restore();
+    circ(540, 860, r); fs(null, 22); circ(540, 860, r + 14); fs(null, 8, P.mustard);
+  } else drawWorld(w, t);
+  drawCaptions(t);
+  // grain + vignette
+  X.save(); X.globalCompositeOperation = 'overlay'; X.globalAlpha = .13;
+  const ox = rnd(BOIL) * 200, oy = rnd(BOIL + 5) * 300;
+  X.drawImage(grain, -ox, -oy, 1080 * 1.2, 1920 * 1.2); X.restore();
+  const vg = X.createRadialGradient(540, 900, 600, 540, 900, 1250); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(20,15,10,.35)');
+  X.fillStyle = vg; X.fillRect(0, 0, W, H);
+}
+window.renderFrame = renderFrame;
+window.READY = document.fonts.load('800 40px AnekBn', 'অআ').then(() => document.fonts.load('800 40px AnekLat', 'A?')).then(() => document.fonts.ready);
+</script></body></html>
